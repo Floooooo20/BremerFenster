@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Drunter oder drüber</title>
+<meta name="claude:search" content="Ein Trink-Kartenspiel auf Deutsch für eine Person oder eine Runde am Tisch. 21 Karten liegen als Rechteck mit Kreuz in der Mitte, nur die vier Ecken sind offen. Man tippt eine verdeckte Karte an und sagt drunter, gleich, drüber oder innerhalb, gleich, außerhalb voraus. Bei einem Fehler wird die ganze Kette ausgetauscht, und das Spiel zählt die Schlücke pro Spieler. Namen lassen sich eintragen und per Ziehen in die Reihenfolge am Tisch bringen. Karten werden sichtbar ausgeteilt, am Ende gibt es Glückwunsch und Statistik. Holztisch mit hellblauen Kartenrücken, ähnlich wie Higher or Lower.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#5a3620">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rosarivo&family=Figtree:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--wood:#5a3620;--deep:#3a2113;--paper:#fbf5df;--ink:#231a14;--back:#a5d2d8;--line:#285566;--red:#c3202f;--gold:#ffd56b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:repeating-linear-gradient(90deg,#0000 0 118px,#2a160b66 118px 120px),repeating-linear-gradient(91deg,#ffffff07 0 3px,#0000 3px 11px),var(--wood);color:var(--paper);font:500 16px/1.4 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:8px;padding:10px 16px 4px;width:100%;max-width:720px;margin:auto}
+h1{font:400 clamp(22px,6.2vw,34px)/1.05 Rosarivo,Georgia,serif;margin:0;flex:1}
+header button{background:#0004;border:0;border-radius:10px;min-height:44px;padding:0 12px}
+@media(max-width:480px){h1{font-size:20px}}
+#help{min-width:44px;font-weight:700}
+#who,#to{display:inline-block;max-width:86px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+#to{display:block;max-width:100px;margin:auto;font-size:13px;font-weight:500;line-height:1.2}#to:empty{display:none}
+#stats{display:flex;align-items:center;gap:14px;width:100%;max-width:720px;margin:0 auto;padding:4px 16px}
+#stats span{font-size:13px;line-height:1.25;white-space:nowrap}
+#stats b{font-size:20px}
+#pass{margin-left:auto;flex:none;background:var(--gold);color:var(--ink);font-weight:700;font-size:15px;border:0;border-radius:10px;min-height:44px;padding:0 12px}
+#pass:disabled{background:#0005;color:var(--paper);cursor:default}
+#drink{display:block;font:400 32px/1.1 Rosarivo,Georgia,serif;color:var(--gold)}
+main{flex:1;min-height:0;container-type:size;display:grid;place-items:center;margin:6px 12px}
+#board{--g:8px;--w:min((100cqw - 4*var(--g))/5,(100cqh - 4*var(--g))/7,120px);display:grid;grid-template-columns:repeat(5,var(--w));gap:var(--g)}
+.card{width:var(--w);aspect-ratio:5/7;padding:0;border:0;border-radius:calc(var(--w)*.1);position:relative;box-shadow:0 3px 5px #1a0c0499;overflow:hidden;background:var(--back)}
+.card svg{position:absolute;inset:0;width:100%;height:100%}
+.open{background:var(--paper);color:var(--ink);cursor:default;animation:turn .3s ease-out}
+.open.red{color:var(--red)}
+.open i{font:400 calc(var(--w)*.4)/1 Rosarivo,Georgia,serif;position:absolute;left:9%;top:7%}
+.open u{text-decoration:none;font-size:calc(var(--w)*.56);line-height:1;position:absolute;right:9%;bottom:7%}
+.far{filter:brightness(.68)}
+.sel{box-shadow:0 0 0 4px var(--gold),0 8px 14px #1a0c04;transform:translateY(-3px)}
+.ref{box-shadow:0 0 0 4px #fff}
+.bad{box-shadow:0 0 0 4px #ff6b6b}
+@keyframes turn{from{transform:scaleX(0)}}
+</style>
+<header><h1>Drunter oder drüber</h1><button id="help" aria-label="Regeln">?</button><button id="crew">Spieler</button><button id="new">Neu</button></header>
+<div id="stats"><span>Offen<br><b id="n">4</b> von 21</span><span><span id="who">Spieler 1</span><br><b id="sips">0</b> <span id="unit">Schlücke</span></span><span>Gesamt<br><b id="total">0</b></span><button id="pass">Weitergeben<span id="to"></span></button></div>
+<main><div id="board"></div></main>
+<style>
+#panel{background:var(--deep);padding:12px 16px max(14px,env(safe-area-inset-bottom));min-height:148px}
+#panel>div{max-width:560px;margin:auto}
+#msg{margin:0 0 10px;min-height:44px;display:grid;align-items:center;text-align:center;font-size:17px}
+.row{display:flex;gap:8px}
+.row button{flex:1;min-height:56px;border:0;border-radius:12px;background:var(--paper);color:var(--ink);font-weight:700;padding:4px}
+.row button:nth-child(2):not(:last-child){flex:.8;background:var(--back)}
+.row.pick button{background:var(--back)}
+dialog{border:0;border-radius:16px;background:var(--paper);color:var(--ink);max-width:min(460px,92vw);padding:22px;color-scheme:light}
+dialog::backdrop{background:#1a0c04bb}
+dialog h2{font:400 28px/1.1 Rosarivo,Georgia,serif;margin:0 0 10px}
+dialog ul{padding-left:20px;margin:0 0 14px}dialog li{margin:6px 0}
+#zero{width:100%;min-height:48px;border:0;border-radius:12px;background:#e6dcbb;margin-bottom:8px}
+#close{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--line);color:#fff;font-weight:700}
+#msg.q{grid-template-columns:1fr auto;gap:10px;text-align:left}
+#odds{min-height:44px;border:2px solid var(--gold);border-radius:10px;background:none;color:var(--gold);font-weight:700;font-size:15px;padding:0 12px}
+.row small{display:block;font-size:15px;font-weight:500}.row .top{box-shadow:0 0 0 3px var(--gold)}
+#equal{display:block;color:var(--back);font-weight:700}
+#win{text-align:center;width:460px;overflow-x:hidden}
+#win h2{font-size:clamp(30px,8.5vw,40px);margin:8px 0 2px}#win p{margin:0 0 12px}
+#pane{width:150px;height:auto;display:block;margin:auto}
+#pane .l,#pane .r{animation:shut .9s .5s cubic-bezier(.5,0,.3,1.25) backwards}
+#pane .l{transform-origin:14px 0}#pane .r{transform-origin:146px 0}
+@keyframes shut{from{transform:scaleX(.08)}}
+dl{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin:0 0 14px;text-align:left}
+dt,dd{margin:0;padding:6px 0;border-bottom:1px solid #231a1426}dd{font-weight:700;text-align:right}
+#who-list{text-align:left;margin-bottom:16px}#who-list div{display:grid;grid-template-columns:84px 1fr 34px;gap:8px;align-items:center;padding:3px 0}
+#who-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#who-list i{height:14px;border-radius:4px;background:var(--line)}#who-list b{text-align:right}
+#win button{width:100%;min-height:48px;border:0;border-radius:12px;background:#e6dcbb;margin-top:8px;font-weight:700}
+#win #again{background:var(--line);color:#fff}
+#rain{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#rain span{position:absolute;top:-40px;font-size:26px;animation:fall 3s linear both}
+@keyframes fall{to{transform:translateY(110vh) rotate(500deg)}}
+@media (prefers-reduced-motion:reduce){#rain{display:none}}
+</style>
+<div id="panel"><div><p id="msg" aria-live="polite"></p><div id="row" class="row"></div></div></div>
+<dialog id="rules">
+<h2>So geht’s</h2>
+<ul>
+<li>Ziel: alle 21 Karten aufdecken. Die vier Ecken liegen von Anfang an offen.</li>
+<li>Tippe eine verdeckte Karte neben einer offenen an und sage voraus: drunter, gleich oder drüber.</li>
+<li>Liegt sie genau zwischen zwei offenen Karten, heißt es innerhalb, gleich oder außerhalb. Gleich gilt, wenn sie einer der beiden entspricht.</li>
+<li>Falsch? Dann wird die ganze zusammenhängende Kette offener Karten ausgetauscht, auch die Ecken darin. Neue Ecken liegen wieder offen.</li>
+<li>Jede ausgetauschte Karte ist ein Schluck, auch die falsch getippte.</li>
+<li>„Weitergeben“ geht erst nach zwei richtigen Karten hintereinander. Ein Fehler setzt das zurück. Dann geht es an die nächste Person, deren Zähler bei null beginnt. Das Feld bleibt liegen. Namen und Reihenfolge stellst du unter „Spieler“ ein.</li>
+<li>„Chancen“ zeigt, wie wahrscheinlich jede Antwort ist, berechnet aus allen offenen Karten.</li>
+<li>„Neu“ setzt Karten, Schlücke und Statistik zurück. Die Spieler bleiben.</li>
+<li>52 Karten, 2 ist die niedrigste, Ass die höchste.</li>
+</ul>
+<button id="zero">Alle Schlücke auf null setzen</button>
+<button id="close">Weiterspielen</button>
+</dialog>
+<style>
+#team{width:460px}#team p{margin:0 0 12px}
+#list{list-style:none;padding:0;margin:0 0 12px}
+#list li{display:flex;align-items:center;gap:6px;margin:0 0 6px;background:#efe5c6;border-radius:12px;position:relative}
+#list li.now{background:var(--back)}
+#list li.drag{z-index:2;box-shadow:0 8px 18px #1a0c0488}
+#list button{border:0;background:none;width:44px;height:52px;flex:none;font-size:22px;padding:0}
+#list .grip{touch-action:none;cursor:grab;display:grid;place-items:center}
+#team input{appearance:none;width:auto;height:44px;flex:1;border:0;border-radius:8px;background:none;color:inherit;font:700 16px Figtree,system-ui,sans-serif;padding:0 6px}
+#list span{font-size:14px;white-space:nowrap}
+#add{display:flex;gap:8px;margin-bottom:12px}
+#team #add input{background:#fff;border:2px solid var(--line);height:48px;padding:0 12px}
+#add button,#done{min-height:48px;border:0;border-radius:12px;background:var(--line);color:#fff;font-weight:700;padding:0 14px}
+#done{width:100%}
+</style>
+<dialog id="team">
+<h2>Spieler</h2>
+<p id="hint"></p>
+<ul id="list"></ul>
+<form id="add"><input id="name" maxlength="16" placeholder="Name" aria-label="Name" autocomplete="off" enterkeyhint="done"><button>Hinzufügen</button></form>
+<button id="done">Fertig</button>
+</dialog>
+<dialog id="win">
+<div id="rain" aria-hidden="true"></div>
+<svg id="pane" viewBox="0 0 160 130" aria-hidden="true"><rect x="8" y="6" width="144" height="112" rx="4" fill="#5a3620"/><rect x="14" y="12" width="132" height="100" fill="#ffd56b"/><path d="M80 12v100M14 62h132" stroke="#5a3620" stroke-width="5"/><g class="l"><rect x="14" y="12" width="66" height="100" fill="#a5d2d8" stroke="#285566" stroke-width="2"/><path d="M23 24h48M23 36h48M23 48h48M23 60h48M23 72h48M23 84h48M23 96h48" stroke="#285566" stroke-width="3"/></g><g class="r"><rect x="80" y="12" width="66" height="100" fill="#a5d2d8" stroke="#285566" stroke-width="2"/><path d="M89 24h48M89 36h48M89 48h48M89 60h48M89 72h48M89 84h48M89 96h48" stroke="#285566" stroke-width="3"/></g><rect x="2" y="116" width="156" height="10" rx="3" fill="#3a2113"/></svg>
+<h2>Fenster geschlossen</h2>
+<p>Glückwunsch, alle 21 Karten sind offen!</p>
+<dl id="facts"></dl>
+<div id="who-list"></div>
+<button id="again">Neues Spiel</button>
+<button id="look">Feld ansehen</button>
+</dialog>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='drunter-drueber-1';
+const R={11:'B',12:'D',13:'K',14:'A'}, SU=['♣','♠','♥','♦'], SN=['Kreuz','Pik','Herz','Karo'];
+const cells=[]; for(let y=0;y<5;y++)for(let x=0;x<5;x++)if(!(y%2&&x%2))cells.push(y*5+x);
+const corner=p=>[0,4,20,24].includes(p);
+const at=(p,dx,dy)=>{const x=p%5+dx,y=(p/5|0)+dy,q=y*5+x;return x<0||x>4||y<0||y>4||!cells.includes(q)?-1:q};
+const val=c=>c%13+2, suit=c=>c/13|0, nm=c=>(R[val(c)]||val(c))+SU[suit(c)]+'\uFE0E';
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches, wait=ms=>new Promise(f=>setTimeout(f,ms));
+let busy='', hide=new Set(), last=Date.now();
+const stats0=()=>({tips:0,ok:0,run:0,maxRun:0,sips:0,worst:0,same:0,ms:0,by:{}});
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let s, T={player:1,streak:0,sips:0,total:0,prev:null,players:[],names:{},nid:1001}, asking=false, odds=false;
+const NEED=2;
+// Jede Karte, die gerade nicht offen liegt, ist gleich wahrscheinlich
+const chances=(ref,names)=>{const seen=new Set(Object.keys(s.open).map(p=>s.card[p])),c={};let n=0;
+  for(let k=0;k<52;k++)if(!seen.has(k)){n++;const g=result(k,ref);c[g]=(c[g]||0)+1}return names.map(g=>(c[g]||0)/n*100)};
+// players = Reihenfolge am Tisch (ids). Ohne Namen wird einfach durchgezählt.
+const who=i=>T.names[i]||'Spieler '+i;
+const next=()=>T.players.length?T.players[(T.players.indexOf(T.player)+1)%T.players.length]:T.player+1;
+const zero=()=>{T.streak=0;T.sips=T.total=0;T.prev=null;T.player=T.players[0]||1};
+const sch=n=>n+(n===1?' Schluck':' Schlücke');
+const fresh=()=>{const d=shuffle([...Array(52).keys()]),card={},open={};for(const p of cells){card[p]=d.pop();if(corner(p))open[p]=1}
+  return{card,open,deck:d,sel:null,ref:null,wrong:null,said:'',equal:false,st:stats0()}};
+const isOpen=p=>p>=0&&!!s.open[p];
+const near=p=>[at(p,-1,0),at(p,1,0),at(p,0,-1),at(p,0,1)].filter(isOpen);
+// Zwei gegenüberliegende offene Karten gehen vor, sonst zählt jede einzelne offene Nachbarkarte
+const refs=p=>{const pairs=[[at(p,-1,0),at(p,1,0)],[at(p,0,-1),at(p,0,1)]].filter(a=>a.every(isOpen));return pairs.length?pairs:near(p).map(q=>[q])};
+const result=(c,r)=>{const v=val(c),a=r.map(q=>val(s.card[q]));if(a.includes(v))return'gleich';
+  if(a.length===1)return v<a[0]?'drunter':'drüber';return v>Math.min(...a)&&v<Math.max(...a)?'innerhalb':'außerhalb'};
+const affected=p=>{const seen=new Set([p]),todo=[p];while(todo.length)for(const q of near(todo.pop()))if(!seen.has(q)){seen.add(q);todo.push(q)}
+  return[...seen].filter(q=>q!==p)};
+const count=()=>Object.keys(s.open).length;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({s,T}))}catch{}};
+
+function pick(p){asking=odds=false;if(busy||s.wrong||isOpen(p))return;const r=refs(p);
+  if(!r.length){s.sel=s.ref=null;s.said='Diese Karte liegt noch neben keiner offenen.';return draw()}
+  s.sel=p;s.ref=r.length===1?r[0]:null;s.said='';draw()}
+function guess(g){const p=s.sel,res=result(s.card[p],s.ref),ok=res===g;
+  const hit=ok?[]:affected(p);s.open[p]=1;odds=false;T.prev=null;const S=s.st,now=Date.now();S.ms+=Math.min(now-last,120000);last=now;S.tips++;s.equal=!ok&&res==='gleich';s.said=nm(s.card[p])+' ist '+res+(ok?'. Richtig!':', nicht '+g+'.');
+  if(ok){s.sel=s.ref=null;if(++T.streak===NEED&&count()<21)s.said+=' Du kannst jetzt weitergeben.';S.ok++;S.maxRun=Math.max(S.maxRun,++S.run);if(res==='gleich')S.same++}
+  else{T.streak=0;s.wrong=[p,...hit];T.sips+=s.wrong.length;T.total+=s.wrong.length;
+    const k=s.wrong.length;S.run=0;S.sips+=k;S.worst=Math.max(S.worst,k);S.by[T.player]=(S.by[T.player]||0)+k}
+  draw();
+  if(!still){if(ok)el[p].animate([{transform:'scaleX(0)'},{transform:'scale(1.16)'},{transform:'none'}],{duration:420,easing:'ease-out'});
+    else for(const q of s.wrong)el[q].animate([0,-6,6,-5,5,-2,0].map(x=>({transform:`translateX(${x}px)`})),{duration:420,delay:q===p?0:180})}
+  if(count()===21)celebrate()}
+async function celebrate(){
+  if(!still){await wait(450);cells.forEach(p=>el[p].animate([{transform:'none'},{transform:'translateY(-14px) rotate(4deg)'},{transform:'none'}],{duration:450,delay:(p%5+(p/5|0))*70}));await wait(1050)}
+  if(count()===21&&!busy)showWin()}
+const esc=x=>x.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function showWin(){const S=s.st,m=Math.floor(S.ms/60000),sec=Math.round(S.ms/1000)%60;
+  $('facts').innerHTML=[['Tipps',S.tips],['Davon richtig',S.ok+(S.tips?` (${Math.round(S.ok/S.tips*100)} %)`:'')],['Fehler',S.tips-S.ok],['Längste Serie richtig',S.maxRun],['„Gleich“ getroffen',S.same],['Schlücke in diesem Spiel',S.sips],['Teuerster Fehler',sch(S.worst)],['Spielzeit',m+':'+String(sec).padStart(2,'0')+' min']].map(a=>`<dt>${a[0]}</dt><dd>${a[1]}</dd>`).join('');
+  const by=[...new Set([...T.players,...Object.keys(S.by).map(Number)])].map(i=>[i,S.by[i]||0]).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...by.map(a=>a[1]));
+  $('who-list').innerHTML=by.map(a=>`<div><span>${esc(who(a[0]))}</span><i style="width:${a[1]/mx*100}%"></i><b>${a[1]}</b></div>`).join('');
+  $('rain').innerHTML=Array.from({length:26},(_,i)=>`<span style="left:${Math.random()*96}%;color:${i%4>1?'#c3202f':'#285566'};animation-delay:${(Math.random()*2.5).toFixed(2)}s">${SU[i%4]}\uFE0E</span>`).join('');
+  if(!$('win').open)$('win').showModal();$('win').scrollTop=0}
+// Erst fliegen die alten Karten weg, dann wird einzeln von unten neu ausgeteilt. Der neue Stand ist da schon gespeichert.
+async function deal(ps,sweep){
+  ps=[...ps].sort((a,b)=>a-b);save();
+  if(!still){
+    const W=innerWidth,H=innerHeight,gap=Math.min(110,1500/ps.length);
+    const go=(p,x,y,a)=>{const b=el[p].getBoundingClientRect();return`translate(${x-b.left-b.width/2}px,${y-b.top}px) rotate(${a}deg)`};
+    if(sweep){busy='out';draw();
+      const off=ps.map((p,i)=>el[p].animate([{transform:'none'},{transform:go(p,W+90,-160,160)}],{duration:380,delay:i*gap*.45,easing:'ease-in',fill:'both'}));
+      await wait(400+ps.length*gap*.45);busy='in';hide=new Set(ps.filter(corner));off.forEach(a=>a.cancel())}
+    else{busy='in';hide=new Set(ps.filter(corner))}
+    draw();
+    ps.forEach((p,i)=>el[p].animate([{transform:go(p,W/2,H+30,-200+Math.random()*60)},{transform:`rotate(${Math.random()*10-5}deg) scale(1.06)`,offset:.85},{transform:'none'}],{duration:480,delay:i*gap,easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'}));
+    await wait(500+ps.length*gap);busy='';hide.clear()}
+  last=Date.now();draw()}
+function cover(){if(busy)return;const ps=s.wrong,old=ps.map(p=>s.card[p]);shuffle(s.deck);
+  for(const p of ps){if(!corner(p))delete s.open[p];s.card[p]=s.deck.pop()}
+  s.deck.push(...old);s.wrong=s.sel=s.ref=null;s.said='';s.equal=false;deal(ps,true)}
+
+const back='<svg viewBox="0 0 50 70" fill="none" stroke="#285566"><rect x="3.5" y="3.5" width="43" height="63" rx="3"/><path d="M25 60C17 48 33 36 25 10" stroke-width="1.4"/><g fill="#eef8f6" stroke-width=".8"><path d="M25 47q-13 1-14-10q13-1 14 10zM26 38q12 0 13-11q-12 0-13 11zM27 26q-12 0-13-10q12 0 13 10z"/><circle cx="25" cy="10.500" r="3.500"/><circle cx="35" cy="50" r="3"/><circle cx="37" cy="17" r="2.200"/></g></svg>';
+const el={};
+for(const p of cells){const b=el[p]=document.createElement('button');b.id='c'+p;b.style.gridArea=(p/5|0)+1+'/'+(p%5+1);b.onclick=()=>pick(p);$('board').append(b)}
+function draw(){
+  if(busy!=='out')for(const p of cells){const b=el[p],o=isOpen(p)&&!hide.has(p),c=s.card[p],want=o?'o'+c:'x';
+    if(b.dataset.k!==want){b.dataset.k=want;b.innerHTML=o?`<i>${R[val(c)]||val(c)}</i><u>${SU[suit(c)]}\uFE0E</u>`:back}
+    b.className='card'+(o?' open'+(suit(c)>1?' red':''):near(p).length?'':' far')+(p===s.sel&&!s.wrong?' sel':'')+(s.ref?.includes(p)&&!s.wrong?' ref':'')+(s.wrong?.includes(p)?' bad':'');
+    b.setAttribute('aria-label',`Reihe ${(p/5|0)+1}, Spalte ${p%5+1}: `+(o?`${SN[suit(c)]} ${R[val(c)]||val(c)}`:'verdeckt'))}
+  $('n').textContent=count();$('who').textContent=who(T.player);const left=NEED-T.streak;$('to').textContent=left>0?`noch ${left} richtig`:T.players.length>1?'an '+who(next()):'';$('sips').textContent=T.sips;$('unit').textContent=T.sips===1?'Schluck':'Schlücke';$('total').textContent=T.total;$('pass').disabled=left>0||!!s.wrong||!!busy;$('new').disabled=!!busy;
+  const row=$('row');row.replaceChildren();row.className='row';
+  const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;row.append(b)};
+  let m,tip=false;
+  if(busy)m='Karten werden ausgeteilt …';
+  else if(asking){m='Neues Spiel? Karten, Schlücke und Statistik werden zurückgesetzt.';btn('Abbrechen',()=>{asking=false;draw()});btn('Neu starten',()=>start())}
+  else if(s.wrong){m=s.said;btn('Getrunken, weiter',cover)}
+  else if(count()===21){m=`Geschafft! Alle Karten offen. ${who(T.player)}: ${sch(T.sips)}.`;btn('Statistik',showWin);btn('Neues Spiel',()=>start())}
+  else if(s.sel==null&&T.prev&&!s.said){m=`${who(T.player)} ist dran. ${who(T.prev.player)} hatte ${sch(T.prev.sips)}.`;btn('Rückgängig',()=>{T.player=T.prev.player;T.sips=T.prev.sips;T.streak=T.prev.streak;T.prev=null;draw()})}
+  else if(s.sel==null)m=s.said||'Tippe eine verdeckte Karte neben einer offenen an.';
+  else if(!s.ref){m='Womit willst du vergleichen?';row.className='row pick';for(const r of refs(s.sel))btn(r.map(q=>nm(s.card[q])).join(' und '),()=>{s.ref=r;draw()})}
+  else{const two=s.ref.length===2;m=(two?'Zwischen ':'Verglichen mit ')+s.ref.map(q=>nm(s.card[q])).join(' und ')+':';
+    const names=two?['innerhalb','gleich','außerhalb']:['drunter','gleich','drüber'],pc=odds?chances(s.ref,names):null;
+    names.forEach((g,i)=>{btn(g[0].toUpperCase()+g.slice(1),()=>guess(g));
+      if(pc){const b=row.lastChild,e=document.createElement('small');e.textContent=pc[i].toLocaleString('de-DE',{maximumFractionDigits:1})+' %';b.append(e);if(pc[i]===Math.max(...pc))b.classList.add('top')}});tip=!odds}
+  $('msg').textContent=m;$('msg').className=tip?'q':'';if(tip){const b=document.createElement('button');b.id='odds';b.textContent='Chancen';b.onclick=()=>{odds=true;draw()};$('msg').append(b)}
+  if(s.equal&&!asking){const e=document.createElement('strong');e.id='equal';e.textContent='Man kann auch gleich sagen!';$('msg').append(e)}
+  if(s.wrong&&!asking){const d=document.createElement('strong');d.id='drink';d.textContent=sch(s.wrong.length)+' trinken!';$('msg').append(d)}save()}
+function start(){if(busy)return;const again=!!s;asking=false;zero();s=fresh();deal(cells,again)}
+$('new').onclick=()=>{if(busy)return;if(T.total||s.st.tips){asking=true;draw()}else start()};$('again').onclick=()=>{$('win').close();start()};$('look').onclick=()=>$('win').close();
+$('help').onclick=()=>$('rules').showModal();$('close').onclick=()=>$('rules').close();
+$('pass').onclick=()=>{if(T.streak<NEED)return;odds=false;T.prev={player:T.player,sips:T.sips,streak:T.streak};T.streak=0;asking=false;T.player=next();T.sips=0;s.sel=s.ref=null;s.said='';draw()};
+$('zero').onclick=()=>{zero();s.st.by={};s.st.sips=s.st.worst=0;$('rules').close();draw()};
+function team(){
+  $('hint').textContent=T.players.length?'Am Griff ziehen, um die Reihenfolge zu ändern. Es wird von oben nach unten weitergegeben.':'Trage ein, wer mitspielt. Danach wird immer an die nächste Person weitergegeben.';
+  $('list').replaceChildren(...T.players.map(id=>{
+    const li=document.createElement('li');li.dataset.id=id;if(id===T.player)li.className='now';
+    li.innerHTML='<button class="grip"><svg width="20" height="16" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button><input maxlength="16" autocomplete="off"><span></span><button>×</button>';
+    const[g,n,c,x]=li.children;n.value=who(id);n.setAttribute('aria-label','Name');
+    c.textContent=(id===T.player?'dran, ':'')+sch(s.st.by[id]||0);
+    g.setAttribute('aria-label',who(id)+' verschieben, auch mit Pfeiltasten');x.setAttribute('aria-label',who(id)+' entfernen');
+    n.onchange=()=>{const v=n.value.trim();if(v)T.names[id]=v;n.value=who(id);draw()};
+    x.onclick=()=>{T.prev=null;if(id===T.player){T.player=next();T.sips=T.streak=0}T.players=T.players.filter(q=>q!==id);if(!T.players.length)T.player=1;draw();team()};
+    g.onkeydown=e=>{const d={ArrowUp:-1,ArrowDown:1}[e.key];if(!d)return;e.preventDefault();const o=d<0?li.previousElementSibling:li.nextElementSibling;if(o){d<0?li.after(o):li.before(o);order()}};
+    g.onpointerdown=e=>{if(e.button)return;e.preventDefault();g.setPointerCapture(e.pointerId);const grab=e.clientY-li.getBoundingClientRect().top;li.classList.add('drag');
+      // Der gezogene Eintrag bleibt im DOM stehen, die Nachbarn rücken um ihn herum
+      g.onpointermove=v=>{const y=v.clientY,mid=q=>{const b=q.getBoundingClientRect();return b.top+b.height/2};let o;
+        while((o=li.nextElementSibling)&&y>mid(o))li.before(o);
+        while((o=li.previousElementSibling)&&y<mid(o))li.after(o);
+        li.style.transform='';li.style.transform=`translateY(${y-grab-li.getBoundingClientRect().top}px)`};
+      g.onpointerup=g.onpointercancel=()=>{g.onpointermove=g.onpointerup=g.onpointercancel=null;li.classList.remove('drag');li.style.transform='';order()}};
+    return li}))}
+function order(){T.players=[...$('list').children].map(q=>+q.dataset.id);T.prev=null;draw()}
+$('crew').onclick=()=>{team();$('team').showModal()};$('done').onclick=()=>$('team').close();
+$('add').onsubmit=e=>{e.preventDefault();const id=T.nid++;T.names[id]=$('name').value.trim()||'Spieler '+(T.players.length+1);
+  if(!T.players.length){const b=s.st.by;if(b[T.player]){b[id]=b[T.player];delete b[T.player]}T.player=id;T.prev=null}
+  T.players.push(id);$('name').value='';draw();team();$('name').focus()};
+let old;try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
+const boot=d=>{const o=d?.s?d:old;if(o?.s?.card){s=o.s;s.st=s.st||stats0();if(!o.T&&s.wrong)s.wrong=[s.wrong[0],...affected(s.wrong[0])];T={...T,...o.T};draw()}else start()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({s,T}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
